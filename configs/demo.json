@@ -1,0 +1,20 @@
+{
+  "min_content_chars": 25,
+  "max_content_chars": 2000,
+  "near_duplicate_threshold": 0.88,
+  "success_threshold": 0.98,
+  "target_categories": [
+    "crop_management",
+    "irrigation",
+    "pest_control",
+    "policy_compliance",
+    "safe_use",
+    "soil_health"
+  ],
+  "banned_phrases": [
+    "TODO",
+    "TBD",
+    "待补充",
+    "lorem ipsum"
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "summary": {
+    "input_records": 10,
+    "kept_records": 7,
+    "filtered_records": 1,
+    "exact_duplicates_removed": 1,
+    "near_duplicates_removed": 1,
+    "duplicate_count": 2,
+    "duplicate_rate": 0.2,
+    "accurate_task_count": 20,
+    "task_count": 21,
+    "accuracy_rate": 0.9524,
+    "target_category_count": 6,
+    "hit_category_count": 6,
+    "category_coverage": 1.0,
+    "badcase_count": 1
+  },
+  "dimensions": {
+    "compliance_rate": 1.0,
+    "completeness_rate": 1.0,
+    "consistency_rate": 1.0,
+    "accuracy_rate": 0.9524,
+    "duplicate_rate": 0.2,
+    "category_coverage": 1.0
+  },
+  "stage_counts": {
+    "pretrain": 7,
+    "qa": 7,
+    "cot": 7,
+    "agent": 7
+  },
+  "stage_success_counts": {
+    "qa": 6,
+    "cot": 7,
+    "agent": 7
+  },
+  "stage_success_rates": {
+    "qa": 0.8571,
+    "cot": 1.0,
+    "agent": 1.0
+  },
+  "target_categories": [
+    "crop_management",
+    "irrigation",
+    "pest_control",
+    "policy_compliance",
+    "safe_use",
+    "soil_health"
+  ],
+  "hit_categories": [
+    "crop_management",
+    "irrigation",
+    "pest_control",
+    "policy_compliance",
+    "safe_use",
+    "soil_health"
+  ],
+  "missing_categories": [],
+  "issues": [
+    "1 条输入记录被过滤，需要复核过滤规则和源数据质量。",
+    "移除了 1 条精确重复记录。",
+    "移除了 1 条近似重复记录。",
+    "任务成功率为 95.2%，低于阈值 98%，发现 1 条 Badcase。"
+  ],
+  "feedback": [
+    {
+      "trigger": "任务成功样本不足",
+      "action": "回退或重写 Badcase 对应的低质量样本，补充缺失信息后重新评估。"
+    },
+    {
+      "trigger": "存在过滤样本",
+      "action": "复核短文本和噪声样本，确认是否存在误过滤，并补充合格来源。"
+    },
+    {
+      "trigger": "存在重复样本",
+      "action": "保留首个可追溯版本，记录重复来源并更新去重阈值。"
+    }
+  ],
+  "rejected_records": [
+    {
+      "id": "syn-010",
+      "source": "synthetic:short-sample",
+      "reasons": [
+        "too_short:5"
+      ]
+    }
+  ],
+  "exact_duplicates": [
+    {
+      "method": "exact",
+      "duplicate_id": "syn-008",
+      "duplicate_of": "syn-001"
+    }
+  ],
+  "near_duplicates": [
+    {
+      "method": "near",
+      "duplicate_id": "syn-009",
+      "duplicate_of": "syn-001",
+      "similarity": 0.8846
+    }
+  ]
+}

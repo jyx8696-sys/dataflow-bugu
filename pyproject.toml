@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dataflow-bugu"
+version = "0.1.0"
+description = "A synthetic agricultural LLM data synthesis and quality evaluation demo."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "jyx8696-sys" },
+]
+
+[project.scripts]
+dataflow-bugu = "dataflow_bugu.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dataflow_bugu*"]

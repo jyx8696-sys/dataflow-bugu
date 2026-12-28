@@ -1,0 +1,1 @@
+{"stage": "qa", "id": "syn-004:qa:0", "issues": ["task_success_failed", "missing_keywords"], "missing_keywords": ["拔节期"], "lineage": {"original_id": "syn-004", "source": "synthetic:wheat-fertilizer-guide-v1", "license": "CC0-1.0", "category": "crop_management"}}

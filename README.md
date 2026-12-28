@@ -1,2 +1,124 @@
 # dataflow-bugu
-农业领域大模型数据合成、质量评估与反馈迭代示例，仅使用合成数据。
+
+农业领域大模型数据合成、质量评估与反馈迭代示例。
+
+> 本项目是个人学习和作品展示用的脱敏复现，完全使用合成数据，不代表任何公司或商业项目，也不包含公司内部代码、数据、提示词或评测结果。
+
+## 项目目标
+
+本项目用一套不依赖第三方库的 Python 流水线，演示如何把农业领域原始文档转换为可追溯的训练数据资产：
+
+1. 多源数据接入、规范编码和来源标记。
+2. 噪声、长度和占位内容过滤。
+3. 精确去重与近似的字符 n-gram 去重。
+4. 按预训练、QA、CoT 和 Agent 阶段转换数据。
+5. 评估合规、准确、完整、一致、去重和类别覆盖。
+6. 根据 Badcase 生成回退、补采和配比调整建议。
+
+所有样本来自 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl)，其中的来源地址使用 `.invalid` 域名，仅用于演示数据血缘，不对应真实网站或农业建议。
+
+## 流水线
+
+```mermaid
+flowchart LR
+    A[合成原始文档] --> B[规范编码与字段校验]
+    B --> C[长度和噪声过滤]
+    C --> D[精确去重]
+    D --> E[近似去重]
+    E --> F[阶段格式转换]
+    F --> G[质量评估与 Badcase]
+    G --> H[反馈迭代建议]
+```
+
+## 快速开始
+
+环境要求：Python 3.10 或更高版本，不需要安装第三方依赖。
+
+在仓库根目录运行：
+
+```powershell
+python -m dataflow_bugu.cli --input data/synthetic/seeds.jsonl --config configs/demo.json --output-dir examples/output
+```
+
+运行测试：
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## 示例结果
+
+当前合成数据集的示例输出：
+
+| 指标 | 结果 |
+| --- | ---: |
+| 输入记录 | 10 |
+| 保留记录 | 7 |
+| 过滤记录 | 1 |
+| 精确重复移除 | 1 |
+| 近似重复移除 | 1 |
+| 任务成功数 / 任务总数 | 20 / 21 |
+| 任务准确率 | 95.24% |
+| 类别覆盖率 | 100.00% |
+| Badcase 数量 | 1 |
+
+生成的结果文件位于 [examples/output](examples/output)：
+
+- `pretrain.jsonl`：连续语料格式。
+- `qa.jsonl`：指令问答格式。
+- `cot.jsonl`：包含推理步骤的思维链格式。
+- `agent.jsonl`：包含工具调用轨迹的 Agent 格式。
+- `badcases.jsonl`：低质量样本及其来源信息。
+- `quality_report.json`：机器可读的质量报告。
+- `quality_report.md`：便于在 GitHub 上查看的质量报告。
+
+## 评估口径
+
+- 准确率 = 任务成功样本数 / 任务样本总数。
+- 重复率 = 精确或近似重复样本数 / 输入样本总数。
+- 类别覆盖率 = 命中目标类别数 / 目标类别总数。
+- 合规率、完整率、一致率是规则代理指标，真实项目应结合人工抽检和 LLM-as-a-Judge。
+- 质量反馈以“分任务评测 + Badcase 分析”为入口，输出回退样本、补充类别和检查配比等动作。
+
+详细说明见 [评估规则](docs/evaluation_rubric.md) 和 [LLM-as-a-Judge 模板](prompts/llm_judge.md)。
+
+## 项目结构
+
+```text
+dataflow-bugu/
+├─ configs/
+│  └─ demo.json
+├─ data/
+│  └─ synthetic/
+│     └─ seeds.jsonl
+├─ dataflow_bugu/
+│  ├─ cli.py
+│  ├─ evaluation.py
+│  ├─ pipeline.py
+│  ├─ reporting.py
+│  └─ runner.py
+├─ docs/
+│  ├─ data_card.md
+│  └─ evaluation_rubric.md
+├─ examples/
+│  └─ output/
+├─ prompts/
+│  └─ llm_judge.md
+├─ tests/
+│  ├─ test_end_to_end.py
+│  └─ test_pipeline.py
+├─ DATA_LICENSE.md
+├─ LICENSE
+└─ pyproject.toml
+```
+
+## 已知限制
+
+- 当前只使用合成数据，结果不代表真实农业语料或生产环境效果。
+- 准确率使用关键词和结构规则进行代理评估，不等于大模型真实回答质量。
+- 当前没有调用外部 LLM，`prompts/llm_judge.md` 只提供可扩展的评审模板。
+- 当前示例中的“农业知识”均为合成演示文本，不构成农业技术或用药建议。
+
+## 许可证
+
+代码使用 [MIT License](LICENSE)。`data/synthetic` 下的合成数据使用 [CC0-1.0](DATA_LICENSE.md)。

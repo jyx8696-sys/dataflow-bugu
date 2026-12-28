@@ -5,11 +5,15 @@
   "success_threshold": 0.98,
   "target_categories": [
     "crop_management",
+    "data_quality",
     "irrigation",
+    "livestock",
     "pest_control",
     "policy_compliance",
+    "postharvest",
     "safe_use",
-    "soil_health"
+    "soil_health",
+    "weather_risk"
   ],
   "banned_phrases": [
     "TODO",

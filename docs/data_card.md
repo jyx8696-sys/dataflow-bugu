@@ -5,6 +5,7 @@
 - 名称：dataflow-bugu synthetic agricultural seeds
 - 版本：0.1.0
 - 文件：`data/synthetic/seeds.jsonl`
+- 规模：70 条输入记录，过滤和去重后保留 60 条
 - 语言：中文
 - 许可：CC0-1.0
 
@@ -30,7 +31,7 @@
 
 ## 目标类别
 
-`crop_management`、`irrigation`、`pest_control`、`policy_compliance`、`safe_use`、`soil_health`。
+`crop_management`、`data_quality`、`irrigation`、`livestock`、`pest_control`、`policy_compliance`、`postharvest`、`safe_use`、`soil_health`、`weather_risk`。
 
 ## 使用范围
 

@@ -15,7 +15,7 @@
 5. 评估合规、准确、完整、一致、去重和类别覆盖。
 6. 根据 Badcase 生成回退、补采和配比调整建议。
 
-所有样本来自 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl)，其中的来源地址使用 `.invalid` 域名，仅用于演示数据血缘，不对应真实网站或农业建议。
+当前示例包含 20 个农业场景，每个场景生成田间巡查、技术复核和数据入库 3 个版本。所有样本来自 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl)，其中的来源地址使用 `.invalid` 域名，仅用于演示数据血缘，不对应真实网站或农业建议。
 
 ## 流水线
 
@@ -46,21 +46,28 @@ python -m dataflow_bugu.cli --input data/synthetic/seeds.jsonl --config configs/
 python -m unittest discover -s tests -v
 ```
 
+重新生成合成数据：
+
+```powershell
+python tools/generate_synthetic_seeds.py --output data/synthetic/seeds.jsonl
+```
+
 ## 示例结果
 
 当前合成数据集的示例输出：
 
 | 指标 | 结果 |
 | --- | ---: |
-| 输入记录 | 10 |
-| 保留记录 | 7 |
-| 过滤记录 | 1 |
-| 精确重复移除 | 1 |
-| 近似重复移除 | 1 |
-| 任务成功数 / 任务总数 | 20 / 21 |
-| 任务准确率 | 95.24% |
+| 输入记录 | 70 |
+| 保留记录 | 60 |
+| 过滤记录 | 4 |
+| 精确重复移除 | 3 |
+| 近似重复移除 | 3 |
+| 目标类别 | 10 |
+| 任务成功数 / 任务总数 | 172 / 180 |
+| 任务准确率 | 95.56% |
 | 类别覆盖率 | 100.00% |
-| Badcase 数量 | 1 |
+| Badcase 数量 | 8 |
 
 生成的结果文件位于 [examples/output](examples/output)：
 
@@ -107,6 +114,8 @@ dataflow-bugu/
 ├─ tests/
 │  ├─ test_end_to_end.py
 │  └─ test_pipeline.py
+├─ tools/
+│  └─ generate_synthetic_seeds.py
 ├─ DATA_LICENSE.md
 ├─ LICENSE
 └─ pyproject.toml

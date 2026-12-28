@@ -22,16 +22,16 @@ class EndToEndTests(unittest.TestCase):
             )
 
             summary = result["report"]["summary"]
-            self.assertEqual(summary["input_records"], 10)
-            self.assertEqual(summary["kept_records"], 7)
-            self.assertEqual(summary["filtered_records"], 1)
-            self.assertEqual(summary["exact_duplicates_removed"], 1)
-            self.assertEqual(summary["near_duplicates_removed"], 1)
-            self.assertEqual(summary["accurate_task_count"], 20)
-            self.assertEqual(summary["task_count"], 21)
+            self.assertEqual(summary["input_records"], 70)
+            self.assertEqual(summary["kept_records"], 60)
+            self.assertEqual(summary["filtered_records"], 4)
+            self.assertEqual(summary["exact_duplicates_removed"], 3)
+            self.assertEqual(summary["near_duplicates_removed"], 3)
+            self.assertEqual(summary["accurate_task_count"], 172)
+            self.assertEqual(summary["task_count"], 180)
             self.assertEqual(summary["category_coverage"], 1.0)
-            self.assertEqual(summary["badcase_count"], 1)
-            self.assertEqual(result["badcases"][0]["id"], "syn-004:qa:0")
+            self.assertEqual(summary["badcase_count"], 8)
+            self.assertEqual(result["badcases"][0]["id"], "syn-007:qa:0")
 
             for filename in (
                 "pretrain.jsonl",
@@ -47,7 +47,10 @@ class EndToEndTests(unittest.TestCase):
             report = json.loads(
                 (output_dir / "quality_report.json").read_text(encoding="utf-8")
             )
-            self.assertEqual(report["near_duplicates"][0]["similarity"], 0.8846)
+            self.assertEqual(len(report["near_duplicates"]), 3)
+            self.assertGreaterEqual(
+                report["near_duplicates"][0]["similarity"], 0.88
+            )
 
 
 if __name__ == "__main__":

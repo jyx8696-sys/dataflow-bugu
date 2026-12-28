@@ -1,66 +1,74 @@
 {
   "summary": {
-    "input_records": 10,
-    "kept_records": 7,
-    "filtered_records": 1,
-    "exact_duplicates_removed": 1,
-    "near_duplicates_removed": 1,
-    "duplicate_count": 2,
-    "duplicate_rate": 0.2,
-    "accurate_task_count": 20,
-    "task_count": 21,
-    "accuracy_rate": 0.9524,
-    "target_category_count": 6,
-    "hit_category_count": 6,
+    "input_records": 70,
+    "kept_records": 60,
+    "filtered_records": 4,
+    "exact_duplicates_removed": 3,
+    "near_duplicates_removed": 3,
+    "duplicate_count": 6,
+    "duplicate_rate": 0.0857,
+    "accurate_task_count": 172,
+    "task_count": 180,
+    "accuracy_rate": 0.9556,
+    "target_category_count": 10,
+    "hit_category_count": 10,
     "category_coverage": 1.0,
-    "badcase_count": 1
+    "badcase_count": 8
   },
   "dimensions": {
     "compliance_rate": 1.0,
     "completeness_rate": 1.0,
     "consistency_rate": 1.0,
-    "accuracy_rate": 0.9524,
-    "duplicate_rate": 0.2,
+    "accuracy_rate": 0.9556,
+    "duplicate_rate": 0.0857,
     "category_coverage": 1.0
   },
   "stage_counts": {
-    "pretrain": 7,
-    "qa": 7,
-    "cot": 7,
-    "agent": 7
+    "pretrain": 60,
+    "qa": 60,
+    "cot": 60,
+    "agent": 60
   },
   "stage_success_counts": {
-    "qa": 6,
-    "cot": 7,
-    "agent": 7
+    "qa": 56,
+    "cot": 58,
+    "agent": 58
   },
   "stage_success_rates": {
-    "qa": 0.8571,
-    "cot": 1.0,
-    "agent": 1.0
+    "qa": 0.9333,
+    "cot": 0.9667,
+    "agent": 0.9667
   },
   "target_categories": [
     "crop_management",
+    "data_quality",
     "irrigation",
+    "livestock",
     "pest_control",
     "policy_compliance",
+    "postharvest",
     "safe_use",
-    "soil_health"
+    "soil_health",
+    "weather_risk"
   ],
   "hit_categories": [
     "crop_management",
+    "data_quality",
     "irrigation",
+    "livestock",
     "pest_control",
     "policy_compliance",
+    "postharvest",
     "safe_use",
-    "soil_health"
+    "soil_health",
+    "weather_risk"
   ],
   "missing_categories": [],
   "issues": [
-    "1 条输入记录被过滤，需要复核过滤规则和源数据质量。",
-    "移除了 1 条精确重复记录。",
-    "移除了 1 条近似重复记录。",
-    "任务成功率为 95.2%，低于阈值 98%，发现 1 条 Badcase。"
+    "4 条输入记录被过滤，需要复核过滤规则和源数据质量。",
+    "移除了 3 条精确重复记录。",
+    "移除了 3 条近似重复记录。",
+    "任务成功率为 95.6%，低于阈值 98%，发现 8 条 Badcase。"
   ],
   "feedback": [
     {
@@ -78,26 +86,72 @@
   ],
   "rejected_records": [
     {
-      "id": "syn-010",
-      "source": "synthetic:short-sample",
+      "id": "syn-067",
+      "source": "synthetic:low-quality-syn-067",
       "reasons": [
         "too_short:5"
+      ]
+    },
+    {
+      "id": "syn-068",
+      "source": "synthetic:low-quality-syn-068",
+      "reasons": [
+        "too_short:4",
+        "contains_banned_phrase"
+      ]
+    },
+    {
+      "id": "syn-069",
+      "source": "synthetic:low-quality-syn-069",
+      "reasons": [
+        "too_short:4",
+        "contains_banned_phrase"
+      ]
+    },
+    {
+      "id": "syn-070",
+      "source": "synthetic:low-quality-syn-070",
+      "reasons": [
+        "missing_fields:license",
+        "too_short:3"
       ]
     }
   ],
   "exact_duplicates": [
     {
       "method": "exact",
-      "duplicate_id": "syn-008",
+      "duplicate_id": "syn-061",
       "duplicate_of": "syn-001"
+    },
+    {
+      "method": "exact",
+      "duplicate_id": "syn-062",
+      "duplicate_of": "syn-011"
+    },
+    {
+      "method": "exact",
+      "duplicate_id": "syn-063",
+      "duplicate_of": "syn-031"
     }
   ],
   "near_duplicates": [
     {
       "method": "near",
-      "duplicate_id": "syn-009",
-      "duplicate_of": "syn-001",
-      "similarity": 0.8846
+      "duplicate_id": "syn-064",
+      "duplicate_of": "syn-002",
+      "similarity": 0.9048
+    },
+    {
+      "method": "near",
+      "duplicate_id": "syn-065",
+      "duplicate_of": "syn-016",
+      "similarity": 0.9104
+    },
+    {
+      "method": "near",
+      "duplicate_id": "syn-066",
+      "duplicate_of": "syn-041",
+      "similarity": 0.9155
     }
   ]
 }

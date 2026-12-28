@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import random
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,19 @@ VARIANTS = (
 )
 
 DEFAULT_TARGET_RECORDS = 100_000
+MIN_RANDOM_TARGET_RECORDS = DEFAULT_TARGET_RECORDS - 4_000
+MAX_RANDOM_TARGET_RECORDS = DEFAULT_TARGET_RECORDS + 4_000
+DEFAULT_SEED = 202607
 MIN_TARGET_RECORDS = 20
+
+FIELD_NOTES = (
+    "现场记录显示环境条件稳定。",
+    "本次记录用于合成数据质量复核。",
+    "巡查结果已保留来源与批次信息。",
+    "复核时需再次核对日期和地块编号。",
+    "该样本仅用于演示数据合成流程。",
+    "记录已进入候选队列等待质量评估。",
+)
 
 SCENARIOS: list[dict[str, Any]] = [
     {
@@ -408,47 +421,56 @@ def build_record(
     record_number: int = 1,
     repetition: int = 0,
     id_width: int = 3,
+    rng: random.Random | None = None,
 ) -> dict[str, Any]:
+    rng = rng or random.Random(record_number)
     variant_label, addendum = VARIANTS[variant_index]
     record_id = f"syn-{record_number:0{id_width}d}"
-    context_label = (
-        f"合成批次 R{record_number:0{id_width}d}" if repetition > 0 else ""
+    context_label = f"合成批次 R{record_number:0{id_width}d}"
+    year = rng.choice((2025, 2026))
+    month = rng.randint(1, 12)
+    day = rng.randint(1, 28)
+    area = rng.randint(1, 99)
+    plot = rng.randint(1, 999)
+    review_round = rng.randint(1, 6)
+    observer = rng.randint(1, 30)
+    collected_at = f"{year}-{month:02d}-{day:02d}"
+    date_text = f"{year}-{month:02d}-{day:02d}"
+    context = rng.choice(
+        (
+            (
+                f"{context_label}，示例片区 P{area:02d}，地块 B{plot:03d}，"
+                f"采集日期 {date_text}，复核轮次 {review_round}。"
+            ),
+            (
+                f"批次 R{record_number:0{id_width}d} 记录于 {date_text}，"
+                f"示例片区 P{area:02d}，地块 B{plot:03d}，"
+                f"第 {review_round} 轮复核。"
+            ),
+            (
+                f"本次记录对应 {context_label}，示例片区 P{area:02d}、"
+                f"地块 B{plot:03d}，采集日期 {date_text}，"
+                f"观察员 O{observer:02d}。"
+            ),
+        )
     )
-    if repetition > 0:
-        month = (repetition * 3 + scenario_index) % 12 + 1
-        day = (repetition * 5 + variant_index) % 28 + 1
-        area = (repetition * 7 + scenario_index) % 97 + 1
-        plot = (repetition * 11 + scenario_index * 3) % 997 + 1
-        review_round = repetition % 9 + 1
-        context = (
-            f"{context_label}，示例片区 P{area:02d}，地块 B{plot:03d}，"
-            f"采集日期 2026-{month:02d}-{day:02d}，"
-            f"复核轮次 {review_round}。"
-        )
-        collected_at = f"2026-{month:02d}-{day:02d}"
-        source = (
-            f"synthetic:{scenario['key']}-v{variant_index + 1}"
-            f"-r{repetition + 1:04d}"
-        )
-        source_url = (
-            f"https://example.invalid/{scenario['key']}-v{variant_index + 1}"
-            f"/batch-{record_number:0{id_width}d}"
-        )
-    else:
-        context = ""
-        collected_at = f"2026-01-{scenario_index % 28 + 1:02d}"
-        source = f"synthetic:{scenario['key']}-v{variant_index + 1}"
-        source_url = f"https://example.invalid/{scenario['key']}-v{variant_index + 1}"
+    source = (
+        f"synthetic:{scenario['key']}-v{variant_index + 1}"
+        f"-r{repetition + 1:04d}"
+    )
+    source_url = (
+        f"https://example.invalid/{scenario['key']}-v{variant_index + 1}"
+        f"/batch-{record_number:0{id_width}d}"
+    )
 
     title = f"{scenario['title']}（{variant_label}）"
-    context_suffix = f"（{context_label}）" if context else ""
-    task_suffix = f" 该记录对应{context_label}。" if context else ""
+    context_suffix = f"（{context_label}）"
+    task_suffix = f" 该记录对应{context_label}。"
     question = (
         f"在{variant_label}场景{context_suffix}中，{scenario['question']}"
     )
-    content = f"{scenario['content']} {addendum}"
-    if context:
-        content = f"{content} {context}"
+    field_note = rng.choice(FIELD_NOTES)
+    content = f"{scenario['content']} {addendum} {context} {field_note}"
 
     return {
         "id": record_id,
@@ -478,11 +500,7 @@ def build_record(
                 ),
                 "reasoning": [
                     f"确认当前场景为{variant_label}",
-                    *(
-                        [f"核对{context_label}的日期、地块和复核轮次"]
-                        if context
-                        else []
-                    ),
+                    f"核对{context_label}的日期、地块和复核轮次",
                     *scenario["reasoning"],
                 ],
                 "answer": (
@@ -501,7 +519,10 @@ def build_record(
                 "steps": [
                     {
                         "tool": "context.confirm",
-                        "arguments": {"variant": variant_label},
+                        "arguments": {
+                            "variant": variant_label,
+                            "batch": context_label,
+                        },
                         "observation": (
                             f"已确认当前场景为{variant_label}"
                             f"{context_suffix}。"
@@ -519,19 +540,19 @@ def build_record(
     }
 
 
-def apply_badcases(records: list[dict[str, Any]]) -> None:
+def apply_badcases(
+    records: list[dict[str, Any]],
+    rng: random.Random,
+) -> None:
     generic_answer = "该场景已完成检查并形成记录。"
 
-    for index in range(len(records)):
-        position = index % 60
-        if position in (6, 16, 26, 36):
-            records[index]["qa"][0]["answer"] = generic_answer
-        if position in (11, 31):
-            records[index]["cot"][0]["reasoning"] = records[index]["cot"][0][
-                "reasoning"
-            ][:1]
-        if position in (17, 47):
-            records[index]["agent"][0]["final_answer"] = generic_answer
+    for record in records:
+        if rng.random() < 4 / 60:
+            record["qa"][0]["answer"] = generic_answer
+        if rng.random() < 2 / 60:
+            record["cot"][0]["reasoning"] = record["cot"][0]["reasoning"][:1]
+        if rng.random() < 2 / 60:
+            record["agent"][0]["final_answer"] = generic_answer
 
 
 def make_duplicate(
@@ -569,69 +590,100 @@ def make_short_record(
     }
 
 
-def plan_record_counts(target_records: int) -> dict[str, int]:
-    if target_records < MIN_TARGET_RECORDS:
+def _plan_with_rng(
+    target_records: int | None,
+    seed: int,
+) -> tuple[dict[str, int], random.Random]:
+    if target_records is not None and target_records < MIN_TARGET_RECORDS:
         raise ValueError(
             f"target_records must be at least {MIN_TARGET_RECORDS}"
         )
 
-    duplicate_count = max(3, round(target_records * 0.01))
-    short_count = max(4, round(target_records * 0.002))
-    base_count = target_records - duplicate_count * 2 - short_count
+    rng = random.Random(seed)
+    actual_target = (
+        target_records
+        if target_records is not None
+        else rng.randint(MIN_RANDOM_TARGET_RECORDS, MAX_RANDOM_TARGET_RECORDS)
+    )
+    exact_duplicates = max(3, round(actual_target * rng.uniform(0.008, 0.012)))
+    near_duplicates = max(3, round(actual_target * rng.uniform(0.008, 0.012)))
+    short_count = max(4, round(actual_target * rng.uniform(0.0015, 0.0025)))
+    base_count = actual_target - exact_duplicates - near_duplicates - short_count
     if base_count <= 0:
         raise ValueError("target_records is too small for the planned noise")
 
-    return {
-        "target_records": target_records,
-        "base_records": base_count,
-        "exact_duplicates": duplicate_count,
-        "near_duplicates": duplicate_count,
-        "short_records": short_count,
-    }
+    return (
+        {
+            "target_records": actual_target,
+            "base_records": base_count,
+            "exact_duplicates": exact_duplicates,
+            "near_duplicates": near_duplicates,
+            "short_records": short_count,
+        },
+        rng,
+    )
+
+
+def plan_record_counts(
+    target_records: int | None = None,
+    *,
+    seed: int = DEFAULT_SEED,
+) -> dict[str, int]:
+    plan, _ = _plan_with_rng(target_records, seed)
+    return plan
 
 
 def generate_records(
-    target_records: int = DEFAULT_TARGET_RECORDS,
+    target_records: int | None = None,
+    *,
+    seed: int = DEFAULT_SEED,
 ) -> list[dict[str, Any]]:
-    plan = plan_record_counts(target_records)
+    plan, rng = _plan_with_rng(target_records, seed)
+    actual_target = plan["target_records"]
     base_count = plan["base_records"]
     exact_count = plan["exact_duplicates"]
     near_count = plan["near_duplicates"]
     short_count = plan["short_records"]
-    id_width = 3 if target_records < 10_000 else 6
+    id_width = 3 if actual_target < 10_000 else 6
 
-    base_records = [
-        build_record(
-            SCENARIOS[(index // len(VARIANTS)) % len(SCENARIOS)],
+    schedules = [
+        (
             (index // len(VARIANTS)) % len(SCENARIOS),
             index % len(VARIANTS),
-            record_number=index + 1,
-            repetition=index // (len(SCENARIOS) * len(VARIANTS)),
-            id_width=id_width,
+            index // (len(SCENARIOS) * len(VARIANTS)),
         )
         for index in range(base_count)
     ]
-    apply_badcases(base_records)
+    rng.shuffle(schedules)
+    base_records = [
+        build_record(
+            SCENARIOS[scenario_index],
+            scenario_index,
+            variant_index,
+            record_number=index + 1,
+            repetition=cycle,
+            id_width=id_width,
+            rng=rng,
+        )
+        for index, (scenario_index, variant_index, cycle) in enumerate(schedules)
+    ]
+    apply_badcases(base_records, rng)
 
+    duplicate_sources = rng.sample(
+        base_records,
+        exact_count + near_count,
+    )
     exact_duplicates = [
         make_duplicate(
-            base_records[
-                ((offset * 2 + 1) * base_count) // (exact_count * 2)
-            ],
-            record_id=(
-                f"syn-{base_count + offset + 1:0{id_width}d}"
-            ),
+            duplicate_sources[offset],
+            record_id=f"syn-{base_count + offset + 1:0{id_width}d}",
             source=f"synthetic:exact-duplicate-{offset + 1}",
         )
         for offset in range(exact_count)
     ]
     near_duplicates = [
         make_duplicate(
-            base_records[
-                ((offset * 2 + 2) * base_count)
-                // (near_count * 2)
-                % base_count
-            ],
+            duplicate_sources[exact_count + offset],
             record_id=(
                 f"syn-{base_count + exact_count + offset + 1:0{id_width}d}"
             ),
@@ -681,13 +733,21 @@ def write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Generate deterministic synthetic seeds for dataflow-bugu."
+        description="Generate randomized synthetic seeds for dataflow-bugu."
     )
     parser.add_argument(
         "--target-records",
         type=int,
-        default=DEFAULT_TARGET_RECORDS,
-        help="Total number of synthetic input records to generate.",
+        default=None,
+        help=(
+            "Optional exact total; by default randomly chooses around 100k."
+        ),
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help="Random seed for reproducible synthetic data.",
     )
     parser.add_argument(
         "--output",
@@ -696,8 +756,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    plan = plan_record_counts(args.target_records)
-    records = generate_records(args.target_records)
+    plan = plan_record_counts(args.target_records, seed=args.seed)
+    records = generate_records(args.target_records, seed=args.seed)
     write_jsonl(Path(args.output), records)
     print(f"generated_records={len(records)}")
     print(f"base_records={plan['base_records']}")

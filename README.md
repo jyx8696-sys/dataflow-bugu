@@ -15,9 +15,9 @@
 5. 评估合规、准确、完整、一致、去重和类别覆盖。
 6. 根据 Badcase 生成回退、补采和配比调整建议。
 
-合成数据生成器基于 20 个农业场景和田间巡查、技术复核、数据入库 3 种作业视角，默认构造 100,000 条包含批次、片区、地块和日期上下文的合成输入，并混入受控的重复样本、短文本和 Badcase。
+合成数据生成器基于 20 个农业场景和田间巡查、技术复核、数据入库 3 种作业视角，默认围绕 10 万条规模随机生成输入。实际条数在 96,000–104,000 之间浮动，批次、示例片区、地块、采集日期、观察员、场景顺序、重复样本和 Badcase 的注入位置均由随机种子控制。
 
-为避免把数百 MB 的生成结果提交到 Git 仓库，仓库随附 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl) 作为 70 条轻量验证样本；默认生成规模为 100,000 条，可按下方命令在本地生成。所有样本均使用 `.invalid` 域名标记来源，不对应真实网站或农业建议。
+为避免把数百 MB 的生成结果提交到 Git 仓库，仓库随附 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl) 作为 70 条轻量验证样本；完整数据可在本地按下方命令生成。使用同一个 `--seed` 可以复现同一批随机数据。所有样本均使用 `.invalid` 域名标记来源，不对应真实网站或农业建议。
 
 ## 流水线
 
@@ -48,31 +48,32 @@ python -m dataflow_bugu.cli --input data/synthetic/seeds.jsonl --config configs/
 python -m unittest discover -s tests -v
 ```
 
-生成 100,000 条标准合成数据：
+随机生成约 10 万条合成数据：
 
 ```powershell
-python tools/generate_synthetic_seeds.py --target-records 100000 --output data/synthetic/seeds_100k.jsonl
+python tools/generate_synthetic_seeds.py --seed 202607 --output data/synthetic/seeds_100k.jsonl
 python -m dataflow_bugu.cli --input data/synthetic/seeds_100k.jsonl --config configs/demo.json --output-dir examples/output_100k
 ```
 
+如果只需要固定条数，可额外传入 `--target-records`。
+
 ## 示例结果
 
-默认 100,000 条合成输入对应的结果口径：
+默认随机配置的结果大致范围：
 
 | 指标 | 结果 |
 | --- | ---: |
-| 输入记录 | 100,000 |
-| 保留记录 | 97,800 |
-| 过滤记录 | 200 |
-| 精确重复移除 | 1,000 |
-| 近似重复移除 | 1,000 |
-| 重复率 | 2.00% |
+| 输入记录 | 约 100,000（96,000–104,000） |
+| 保留记录 | 约 94,000–102,000 |
+| 过滤记录 | 约 150–260 |
+| 精确重复移除 | 约 800–1,250 |
+| 近似重复移除 | 约 800–1,250 |
+| 重复率 | 约 1.6%–2.4% |
 | 目标类别 | 10 |
-| 各阶段样本数（pretrain / QA / CoT / Agent） | 97,800 |
-| 任务成功数 / 任务总数 | 280,360 / 293,400 |
-| 任务准确率 | 95.56% |
+| 各阶段样本数（pretrain / QA / CoT / Agent） | 约 94,000–102,000 |
+| 任务准确率 | 约 95.5% |
 | 类别覆盖率 | 100.00% |
-| Badcase 数量 | 13,040 |
+| Badcase 数量 | 约 13,000 |
 
 仓库内置的 [examples/output](examples/output) 是使用 70 条轻量 seeds 跑出的快速验证结果；执行上面的 10 万条命令后，完整结果会写入 `examples/output_100k/`，该目录和生成的大文件默认不提交到 Git。输出文件包括：
 

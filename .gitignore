@@ -208,6 +208,10 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Large synthetic datasets generated locally
+data/synthetic/seeds_100k.jsonl
+examples/output_100k/
+
 # Ruff stuff:
 .ruff_cache/
 

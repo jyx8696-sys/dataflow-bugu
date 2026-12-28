@@ -15,7 +15,9 @@
 5. 评估合规、准确、完整、一致、去重和类别覆盖。
 6. 根据 Badcase 生成回退、补采和配比调整建议。
 
-当前示例包含 20 个农业场景，每个场景生成田间巡查、技术复核和数据入库 3 个版本。所有样本来自 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl)，其中的来源地址使用 `.invalid` 域名，仅用于演示数据血缘，不对应真实网站或农业建议。
+合成数据生成器基于 20 个农业场景和田间巡查、技术复核、数据入库 3 种作业视角，默认构造 100,000 条包含批次、片区、地块和日期上下文的合成输入，并混入受控的重复样本、短文本和 Badcase。
+
+为避免把数百 MB 的生成结果提交到 Git 仓库，仓库随附 [data/synthetic/seeds.jsonl](data/synthetic/seeds.jsonl) 作为 70 条轻量验证样本；默认生成规模为 100,000 条，可按下方命令在本地生成。所有样本均使用 `.invalid` 域名标记来源，不对应真实网站或农业建议。
 
 ## 流水线
 
@@ -46,30 +48,33 @@ python -m dataflow_bugu.cli --input data/synthetic/seeds.jsonl --config configs/
 python -m unittest discover -s tests -v
 ```
 
-重新生成合成数据：
+生成 100,000 条标准合成数据：
 
 ```powershell
-python tools/generate_synthetic_seeds.py --output data/synthetic/seeds.jsonl
+python tools/generate_synthetic_seeds.py --target-records 100000 --output data/synthetic/seeds_100k.jsonl
+python -m dataflow_bugu.cli --input data/synthetic/seeds_100k.jsonl --config configs/demo.json --output-dir examples/output_100k
 ```
 
 ## 示例结果
 
-当前合成数据集的示例输出：
+默认 100,000 条合成输入对应的结果口径：
 
 | 指标 | 结果 |
 | --- | ---: |
-| 输入记录 | 70 |
-| 保留记录 | 60 |
-| 过滤记录 | 4 |
-| 精确重复移除 | 3 |
-| 近似重复移除 | 3 |
+| 输入记录 | 100,000 |
+| 保留记录 | 97,800 |
+| 过滤记录 | 200 |
+| 精确重复移除 | 1,000 |
+| 近似重复移除 | 1,000 |
+| 重复率 | 2.00% |
 | 目标类别 | 10 |
-| 任务成功数 / 任务总数 | 172 / 180 |
+| 各阶段样本数（pretrain / QA / CoT / Agent） | 97,800 |
+| 任务成功数 / 任务总数 | 280,360 / 293,400 |
 | 任务准确率 | 95.56% |
 | 类别覆盖率 | 100.00% |
-| Badcase 数量 | 8 |
+| Badcase 数量 | 13,040 |
 
-生成的结果文件位于 [examples/output](examples/output)：
+仓库内置的 [examples/output](examples/output) 是使用 70 条轻量 seeds 跑出的快速验证结果；执行上面的 10 万条命令后，完整结果会写入 `examples/output_100k/`，该目录和生成的大文件默认不提交到 Git。输出文件包括：
 
 - `pretrain.jsonl`：连续语料格式。
 - `qa.jsonl`：指令问答格式。
@@ -113,6 +118,7 @@ dataflow-bugu/
 │  └─ llm_judge.md
 ├─ tests/
 │  ├─ test_end_to_end.py
+│  ├─ test_generator.py
 │  └─ test_pipeline.py
 ├─ tools/
 │  └─ generate_synthetic_seeds.py
@@ -124,6 +130,7 @@ dataflow-bugu/
 ## 已知限制
 
 - 当前只使用合成数据，结果不代表真实农业语料或生产环境效果。
+- 仓库默认附带 70 条轻量 seeds 便于快速验证；约 10 万条数据由本地生成器产生，不直接提交大文件。
 - 准确率使用关键词和结构规则进行代理评估，不等于大模型真实回答质量。
 - 当前没有调用外部 LLM，`prompts/llm_judge.md` 只提供可扩展的评审模板。
 - 当前示例中的“农业知识”均为合成演示文本，不构成农业技术或用药建议。
